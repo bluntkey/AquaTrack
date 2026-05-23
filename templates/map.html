@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AquaTrack - Marine Encyclopedia</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            background-color: #f4f7f6;
+        }
+
+        h1 {
+            text-align: center;
+            background: linear-gradient(135deg, #005c97, #363795);
+            color: white;
+            margin: 0;
+            padding: 30px 20px 45px 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .control-panel {
+            background-color: white;
+            padding: 15px 25px;
+            margin: -35px auto 25px auto; 
+            width: 90%;
+            max-width: 900px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            position: relative; 
+            z-index: 1000;
+        }
+
+        .control-panel input, .control-panel select {
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            flex: 1;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .control-panel input:focus, .control-panel select:focus {
+            border-color: #005c97;
+        }
+
+        .control-panel button {
+            padding: 12px 30px;
+            background-color: #006994;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .control-panel button:hover {
+            background-color: #004d6e;
+            transform: translateY(-2px);
+        }
+
+        #map {
+            height: 70vh;
+            width: 90%;
+            max-width: 1400px;
+            margin: 0 auto 40px auto;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border: 4px solid white;
+        }
+
+        .leaflet-popup-content h3 {
+            margin: 0 0 10px 0;
+            color: #005c97;
+            font-size: 18px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 5px;
+        }
+        
+        .leaflet-popup-content b {
+            color: #444;
+        }
+
+        .popup-img {
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>AquaTrack Marine Encyclopedia</h1>
+
+    <div class="control-panel">
+        <input type="text" id="searchInput" placeholder="Search species (e.g. Shark)...">
+        
+        <select id="statusFilter">
+            <option value="All">All Conservation Statuses</option>
+            {% for status in statuses %}
+                <option value="{{ status }}">{{ status }}</option>
+            {% endfor %}
+        </select>
+        
+        <button onclick="updateMap()">Search</button>
+        
+        <a href="/report" style="padding: 12px 20px; margin-left: 10px; background-color: #28a745; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; text-transform: uppercase;">+ Add Sighting</a>
+        <a href="/dashboard" style="padding: 12px 20px; margin-left: 10px; background-color: #fca311; color: white; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; text-transform: uppercase;">📊 Analytics</a>
+    </div>
+
+    <div style="text-align: center; margin-bottom: 20px;">
+        <a href="/gallery" style="color: #005c97; font-weight: 600; text-decoration: none; font-size: 16px;">
+            Explore the Image Gallery →
+        </a>
+    </div>
+
+    <div id="map"></div>
+
+    <script>
+        var map = L.map('map').setView([15.0, 75.0], 4);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        var markerGroup = L.layerGroup().addTo(map);
+
+        function updateMap() {
+            var searchVal = document.getElementById('searchInput').value;
+            var statusVal = document.getElementById('statusFilter').value;
+
+            fetch(`/api/data?search=${searchVal}&status=${statusVal}`)
+                .then(response => response.json())
+                .then(data => {
+
+                    markerGroup.clearLayers();
+
+                    data.forEach(sighting => {
+                        var popupContent = `
+                            <h3>${sighting.common_name}</h3>
+                            <b>Habitat:</b> ${sighting.habitat}<br>
+                            <b>Status:</b> ${sighting.endangered_status}<br>
+                            <b>Count:</b> ${sighting.count}<br>
+                            <b>Date Seen:</b> ${sighting.sighting_date}<br>
+                            <img src="${sighting.image_url}" class="popup-img" alt="Species Image">
+                        `;
+
+                        L.marker([sighting.latitude, sighting.longitude])
+                            .bindPopup(popupContent)
+                            .addTo(markerGroup);
+                    });
+                });
+        }
+
+        updateMap();
+    </script>
+</body>
+</html>

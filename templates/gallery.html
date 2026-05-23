@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AquaTrack - Species Gallery</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        /* global styles matching the map page */
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+            background-color: #f4f7f6;
+        }
+
+        h1 {
+            text-align: center;
+            background: linear-gradient(135deg, #005c97, #363795);
+            color: white;
+            margin: 0;
+            padding: 30px 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* navigation button */
+        .nav-link {
+            display: block;
+            text-align: center;
+            margin: 25px auto;
+            color: #005c97;
+            text-decoration: none;
+            font-weight: 600;
+            background-color: white;
+            width: 250px;
+            padding: 10px;
+            border-radius: 6px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .nav-link:hover {
+            background-color: #005c97;
+            color: white;
+        }
+
+        /* grid layout */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            padding: 20px 5%;
+            max-width: 1400px;
+            margin: 0 auto 50px auto;
+        }
+
+        /* species card */
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.15);
+        }
+
+        .card img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-bottom: 3px solid #005c97;
+        }
+
+        .card-content {
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 20px;
+            color: #005c97;
+            margin: 0 0 5px 0;
+            font-weight: 600;
+        }
+
+        .card-subtitle {
+            font-size: 14px;
+            color: #666;
+            font-style: italic;
+            margin: 0 0 15px 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background-color: #e0f2f1;
+            color: #006994;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>AquaTrack Species Gallery</h1>
+    
+    <a href="/" class="nav-link">← Back to Global Map</a>
+    
+    <div class="grid-container">
+        {% for animal in data %}
+        <div class="card">
+            <img src="{{ animal.image_url }}" alt="{{ animal.name }}">
+            <div class="card-content">
+                <h2 class="card-title">{{ animal.name }}</h2>
+                <p class="card-subtitle">{{ animal.scientific_name }}</p>
+                <p><strong>Habitat:</strong> {{ animal.habitat }}</p>
+                <span class="status-badge">{{ animal.endangered_status }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AquaTrack - Analytics Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f4f7f6; margin: 0; }
+        h1 { text-align: center; background: linear-gradient(135deg, #005c97, #363795); color: white; padding: 30px; margin: 0; text-transform: uppercase; }
+        .nav-link { display: block; text-align: center; margin: 20px auto; color: #005c97; text-decoration: none; font-weight: 600; }
+        
+        .dashboard-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .chart-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+            width: 400px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>AquaTrack Data Analytics</h1>
+    <a href="/" class="nav-link">← Back to Global Map</a>
+    
+    <div class="dashboard-container">
+        
+        <div class="chart-card">
+            <h3>Conservation Status Breakdown</h3>
+            <canvas id="statusChart"></canvas>
+        </div>
+
+        <div class="chart-card">
+            <h3>Top 5 Most Sighted Species</h3>
+            <canvas id="sightingsChart"></canvas>
+        </div>
+
+    </div>
+
+    <script>
+        const rawStatusData = {{ status_data | tojson | safe }};
+        const rawSightingsData = {{ sightings_data | tojson | safe }};
+
+        const statusLabels = rawStatusData.map(item => item.endangered_status);
+        const statusCounts = rawStatusData.map(item => item.count);
+
+        new Chart(document.getElementById('statusChart'), {
+            type: 'pie',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusCounts,
+                    backgroundColor: ['#005c97', '#ff6b6b', '#fca311', '#4caf50', '#8a2be2']
+                }]
+            }
+        });
+
+        const speciesLabels = rawSightingsData.map(item => item.name);
+        const speciesTotals = rawSightingsData.map(item => Number(item.total_seen));
+
+        new Chart(document.getElementById('sightingsChart'), {
+            type: 'bar',
+            data: {
+                labels: speciesLabels,
+                datasets: [{
+                    label: 'Total Sightings',
+                    data: speciesTotals,
+                    backgroundColor: '#006994'
+                }]
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
