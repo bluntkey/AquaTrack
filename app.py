@@ -8,11 +8,12 @@ load_dotenv()
 app = Flask(__name__)
 
 # Connect to the database
-db = mysql.connector.connect(
-    host="localhost",
-    user="root",
-    password=os.environ.get("DB_PASSWORD"),
-    database="aquatrack"
+def get_db_connection():
+    return mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password=os.environ.get("DB_PASSWORD"),
+        database="aquatrack"
 )
 
 # Page 1: The Map View
@@ -20,11 +21,10 @@ db = mysql.connector.connect(
 def home():
     db = get_db_connection()
     cursor = db.cursor(dictionary=True)
-    cursor.execute("SELECT DISTINCT endangered_status FROM species WHERE endangered_status IS NOT NULL")
-    unique_statuses = [row['endangered_status'] for row in cursor.fetchall()]
+    cursor.execute("SELECT status_name FROM conservation_statuses ORDER BY status_name")
+    unique_statuses = [row['status_name'] for row in cursor.fetchall()]
     db.close()
     return render_template('map.html', statuses=unique_statuses)
-
 
 @app.route('/api/data')
 def map_data():
@@ -34,18 +34,34 @@ def map_data():
     search_word = request.args.get('search', '')
     status_filter = request.args.get('status', 'All')
 
+    # Update the query to include h.habitat_name and h.avg_water_temp_c
     query = """
-        SELECT sightings.latitude, sightings.longitude, sightings.count, sightings.sighting_date,
-               species.name, species.habitat, species.endangered_status, species.image_url 
-        FROM sightings 
-        JOIN species ON sightings.species_id = species.id
-        WHERE species.name LIKE %s
+    SELECT 
+        species.name, 
+        species.scientific_name, 
+        h.habitat_name AS habitat, 
+        h.avg_water_temp_c,
+        cs.status_name AS endangered_status, 
+        ms.name AS sanctuary_name,
+        species.image_url, 
+        sightings.latitude, 
+        sightings.longitude, 
+        sightings.count, 
+        sightings.sighting_date,
+        u.username
+    FROM sightings 
+    JOIN species ON sightings.species_id = species.id 
+    LEFT JOIN habitats h ON species.habitat_id = h.id
+    LEFT JOIN conservation_statuses cs ON species.status_id = cs.id
+    LEFT JOIN marine_sanctuaries ms ON species.sanctuary_id = ms.id
+    LEFT JOIN users u ON sightings.user_id = u.id
+    WHERE species.name LIKE %s
     """
 
     params = [f"%{search_word}%"]
 
     if status_filter != 'All':
-        query += " AND species.endangered_status = %s"
+        query += " AND cs.status_name = %s"
         params.append(status_filter)
         
     cursor.execute(query, tuple(params))
@@ -54,13 +70,55 @@ def map_data():
     db.close()
     return jsonify(data)
 
+@app.route('/report', methods=['GET', 'POST'])
+def report_sighting():
+    db = get_db_connection()
+    cursor = db.cursor(dictionary=True)
+
+    if request.method == 'POST':
+        species_id = request.form['species_id']
+        lat = request.form['latitude']
+        lon = request.form['longitude']
+        count = request.form['count']
+        date = request.form['sighting_date']
+        username = request.form.get('username', 'Anonymous Explorer')
+
+        # Check if user exists, if not create them
+        cursor.execute("SELECT id FROM users WHERE username = %s", (username,))
+        user_row = cursor.fetchone()
+        if user_row:
+            user_id = user_row['id']
+        else:
+            cursor.execute("INSERT INTO users (username) VALUES (%s)", (username,))
+            user_id = cursor.lastrowid
+
+        insert_query = """
+            INSERT INTO sightings (species_id, latitude, longitude, count, sighting_date, user_id)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """
+        cursor.execute(insert_query, (species_id, lat, lon, count, date, user_id))
+        db.commit()
+        db.close()
+
+        return redirect(url_for('home'))
+
+    cursor.execute("SELECT id, name FROM species ORDER BY name")
+    species_list = cursor.fetchall()
+    db.close()
+    
+    return render_template('report.html', species=species_list)
+
 # Page 2: The Raw Database View
 @app.route('/admin')
 def admin():
     db = get_db_connection()
     cursor = db.cursor(dictionary=True)
     
-    cursor.execute("SELECT * FROM species")
+    cursor.execute("""
+        SELECT s.id, s.name, s.habitat, cs.status_name AS endangered_status 
+        FROM species s
+        LEFT JOIN conservation_statuses cs ON s.status_id = cs.id
+    """)
     species_data = cursor.fetchall()
     
     db.close()
@@ -78,35 +136,6 @@ def gallery():
     db.close()
     return render_template('gallery.html', data=species_data)
 
-# Page 4: Report a Sighting (User Submissions)
-@app.route('/report', methods=['GET', 'POST'])
-def report_sighting():
-    db = get_db_connection()
-    cursor = db.cursor(dictionary=True)
-
-    if request.method == 'POST':
-        species_id = request.form['species_id']
-        lat = request.form['latitude']
-        lon = request.form['longitude']
-        count = request.form['count']
-        date = request.form['sighting_date']
-
-        insert_query = """
-            INSERT INTO sightings (species_id, latitude, longitude, count, sighting_date)
-            VALUES (%s, %s, %s, %s, %s)
-        """
-        cursor.execute(insert_query, (species_id, lat, lon, count, date))
-        db.commit()
-        db.close()
-
-        return redirect(url_for('home'))
-
-    cursor.execute("SELECT id, name FROM species ORDER BY name")
-    species_list = cursor.fetchall()
-    db.close()
-    
-    return render_template('report.html', species=species_list)
-
 # Page 5: Data Analytics Dashboard
 @app.route('/dashboard')
 def dashboard():
@@ -114,18 +143,18 @@ def dashboard():
     cursor = db.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT endangered_status, COUNT(*) as count 
-        FROM species 
-        WHERE endangered_status IS NOT NULL 
-        GROUP BY endangered_status
+        SELECT cs.status_name AS endangered_status, COUNT(*) as count 
+        FROM species s
+        JOIN conservation_statuses cs ON s.status_id = cs.id 
+        GROUP BY cs.status_name
     """)
     status_data = cursor.fetchall()
 
     cursor.execute("""
-        SELECT species.name, SUM(sightings.count) as total_seen 
-        FROM sightings 
-        JOIN species ON sightings.species_id = species.id 
-        GROUP BY species.name 
+        SELECT sp.name, SUM(si.count) as total_seen 
+        FROM sightings si 
+        JOIN species sp ON si.species_id = sp.id 
+        GROUP BY sp.name 
         ORDER BY total_seen DESC 
         LIMIT 5
     """)

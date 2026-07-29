@@ -158,9 +158,13 @@
 
                     data.forEach(sighting => {
                         var popupContent = `
-                            <h3>${sighting.common_name}</h3>
-                            <b>Habitat:</b> ${sighting.habitat}<br>
+                            <h3>${sighting.name}</h3>
+                            <i>${sighting.scientific_name}</i><br><br>
+                            <b>Ecosystem:</b> ${sighting.habitat}<br>
+                            <b>Water Temp:</b> ${sighting.avg_water_temp_c}°C<br>
                             <b>Status:</b> ${sighting.endangered_status}<br>
+                            <b>Research Facility:</b> ${sighting.sanctuary_name}<br>
+                            <b>Spotted By:</b> ${sighting.username}<br>
                             <b>Count:</b> ${sighting.count}<br>
                             <b>Date Seen:</b> ${sighting.sighting_date}<br>
                             <img src="${sighting.image_url}" class="popup-img" alt="Species Image">
