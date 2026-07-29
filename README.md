@@ -20,3 +20,17 @@ AquaTrack is a full-stack web application designed to track and visualize marine
 3. Configure your local MySQL database and import your species data.
 4. Create a `.env` file to securely store your database credentials (`DB_PASSWORD`).
 5. Run the server: `python app.py`
+
+# My Project
+
+## Homepage
+
+![homepage](images/homepage.png)
+
+## Analytics Page
+
+![analytics](images/analytics.png)
+
+## Species Gallery
+
+![speciesGallery](images/speciesGallery.png)
